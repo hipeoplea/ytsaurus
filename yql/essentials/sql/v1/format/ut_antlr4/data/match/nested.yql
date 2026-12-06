@@ -1,0 +1,1 @@
+select match (match 1 when 1 then 2 end) when 2 then match 3 when 3 then 4 end else 0 end;
