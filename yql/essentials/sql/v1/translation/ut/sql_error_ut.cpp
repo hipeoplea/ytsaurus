@@ -8,6 +8,12 @@ using namespace NSQLTranslationV1;
 
 Y_UNIT_TEST_SUITE(SqlToYQLErrors) {
 
+Y_UNIT_TEST(MatchExpressionIsNotSupportedYet) {
+    ExpectFailWithError(
+        "SELECT MATCH 1 WHEN 1 THEN 2 END;",
+        "<main>:1:8: Error: MATCH expression is not supported yet\n");
+}
+
 Y_UNIT_TEST(SecretSettingDiagnosticPositions) {
     ExpectFailWithError(
         "USE plato;\n"

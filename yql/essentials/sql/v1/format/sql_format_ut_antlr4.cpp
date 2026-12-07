@@ -9,6 +9,7 @@
 #include <yql/essentials/utils/string/trim_indent.h>
 
 #include <library/cpp/iterator/enumerate.h>
+#include <library/cpp/resource/resource.h>
 
 #include <google/protobuf/arena.h>
 #include <util/string/subst.h>
@@ -21,13 +22,13 @@ namespace {
 using TCases = TVector<std::pair<TString, TString>>;
 
 struct TSetup {
-    explicit TSetup(bool ansiLexer = false) {
+    explicit TSetup(bool ansiLexer = false, bool isAmbiguityError = false) {
         NSQLTranslationV1::TLexers lexers;
         lexers.Antlr4 = NSQLTranslationV1::MakeAntlr4LexerFactory();
         lexers.Antlr4Ansi = NSQLTranslationV1::MakeAntlr4AnsiLexerFactory();
         NSQLTranslationV1::TParsers parsers;
-        parsers.Antlr4 = NSQLTranslationV1::MakeAntlr4ParserFactory();
-        parsers.Antlr4Ansi = NSQLTranslationV1::MakeAntlr4AnsiParserFactory();
+        parsers.Antlr4 = NSQLTranslationV1::MakeAntlr4ParserFactory(isAmbiguityError);
+        parsers.Antlr4Ansi = NSQLTranslationV1::MakeAntlr4AnsiParserFactory(isAmbiguityError);
 
         NSQLTranslation::TTranslationSettings settings;
         settings.Arena = &Arena_;
@@ -76,8 +77,32 @@ private:
     NSQLFormat::ISqlFormatter::TPtr Formatter_;
 };
 
+void CheckMatchFixture(TStringBuf inputKey, TStringBuf expectedKey) {
+    const TCases cases{{NResource::Find(inputKey), NResource::Find(expectedKey)}};
+    for (const bool ansiLexer : {false, true}) {
+        TSetup setup(ansiLexer, /*isAmbiguityError=*/true);
+        setup.Run(cases);
+    }
+}
+
 } // namespace
 
 Y_UNIT_TEST_SUITE(CheckSqlFormatter) {
 #include "sql_format_ut.h"
 } // Y_UNIT_TEST_SUITE(CheckSqlFormatter)
+
+Y_UNIT_TEST_SUITE(CheckSqlFormatterMatch) {
+
+Y_UNIT_TEST(Optional) {
+    CheckMatchFixture("match/optional.yql", "match/optional.fmt.yql");
+}
+
+Y_UNIT_TEST(CastWithElse) {
+    CheckMatchFixture("match/cast_with_else.yql", "match/cast_with_else.fmt.yql");
+}
+
+Y_UNIT_TEST(Nested) {
+    CheckMatchFixture("match/nested.yql", "match/nested.fmt.yql");
+}
+
+} // Y_UNIT_TEST_SUITE(CheckSqlFormatterMatch)

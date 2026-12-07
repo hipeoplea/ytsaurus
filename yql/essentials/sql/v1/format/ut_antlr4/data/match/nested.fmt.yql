@@ -1,0 +1,12 @@
+SELECT
+    MATCH (
+        MATCH 1
+            WHEN 1 THEN 2
+        END
+    )
+        WHEN 2 THEN MATCH 3
+            WHEN 3 THEN 4
+        END
+        ELSE 0
+    END
+;
